@@ -27,6 +27,7 @@ sin documentar también (issue
 
 | control | qué afirma | la cifra que lo sostiene | se pone rojo si lo rompés | ¿en CI? |
 |---|---|---|---|---|
+| `revisar_mod.py <carpeta o .zip> [--detalle]` | corre sobre el mod entero `verificar_plugin.py`, `colision_caja.py` y `verificar_fomod.py`, y agrega REGLAS: NIF legible y con BS 100, ninguna textura con ruta absoluta, cada `.dds` es un DDS con lados potencia de dos, FormID de un ESL ≤ 0xFFF. Avisa, sin reprobar, por archivos nombrados que el mod no trae, mipmaps ausentes, FormID bajo el piso y archivos fuera de lugar | 22.393 de 22.394 mallas con BS 100; 0 de 32.241 texturas sin potencia de dos; el ESL, `census/hallazgos_plugins.md`. La ruta absoluta no está medida: es una carpeta que solo existe en la máquina del autor | `test_revisar_mod.py` y el autotest | sí |
 | `verificar_export.py <nuevo.nif> <vanilla.nif>` | 13 REGLAS contra el vanilla: `version`, `comparables`, `bloques`, `raiz`, `nodos`, `posiciones`, `orientacion`, `piezas`, `formato`, `colocacion`, `huesos/pieza`, `body parts`, `skin` | cada una con su número en el docstring; `formato` no reprueba ninguno de los 1.216 pares `_0`/`_1` del corpus | `test_verificar_export.py`, sobre NIF sintéticos | sí |
 | `verificar_uv.py <origen.obj> <exportado.nif>` | REGLA `v_invertida`: la V del NIF es 1 − V del OBJ en la mayoría de los vértices apareados. Si no aparea ninguno, reprueba. La caja del NIF es la de todas sus piezas juntas | `[INVARIANT]`: la convención del NIF (`census/hallazgos_uv.md`) | `test_verificar_uv.py` y el autotest | sí |
 | `salud_malla.py <antes> <despues>` | REGLAS `borde` y `piezas`: decimar no puede sumar aristas de borde ni partir la malla. Las piezas de un mismo marco se miden soldadas entre sí. OBS: `ratio`, `no_manifold`, `winding` | mide el mismo asset antes y después; la regla se sostiene con `--falsificar` (sección 2) | `test_salud_malla.py` y el autotest | sí |
@@ -109,6 +110,7 @@ se ve.
 | `colision_caja.py --autotest` | desde el paquete, y `test_colision_caja.py` |
 | `verificar_plugin.py --autotest` | desde el paquete, y `test_verificar_plugin.py` |
 | `verificar_fomod.py --autotest` | desde el paquete, y `test_verificar_fomod.py` |
+| `revisar_mod.py --autotest` | desde el paquete, y `test_revisar_mod.py` |
 | `compresor_dxt.py --autotest` | `test_compresor_dxt.py`, con Pillow de oráculo |
 | `compresor_bc7.py --autotest` | `test_compresor_bc7.py`, con Pillow de oráculo |
 | `exportar_puro.py --autotest` | desde el paquete, y `test_exportar_puro.py` |

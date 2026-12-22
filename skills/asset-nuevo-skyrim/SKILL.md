@@ -111,8 +111,9 @@ Pasos numerados, cada uno reejecutable solo y con su reporte JSON
 11. **ESL**, si el mod es chico.
 12. **Armar e instalar** el mod. Si no hay opciones para elegir, un `.zip`
     común, sin FOMOD. Si las hay, partí de la plantilla de
-    `references/fomod.md` y pasá el paquete por `scripts/verificar_fomod.py`:
-    Vortex rechaza XML que otros aceptan ([trampa 27](references/trampas.md#27)).
+    `references/fomod.md`: Vortex rechaza XML que otros aceptan ([trampa
+    27](references/trampas.md#27)). **Antes de instalar, siempre:**
+    `python scripts/revisar_mod.py <carpeta o .zip>`.
 
 ## El plugin: estar en el inventario no es equiparse
 
@@ -253,6 +254,19 @@ iteración cuesta minutos y una captura de pantalla. Para aprovecharla:
 
 ## Scripts
 
+- **`scripts/revisar_mod.py`** — **empezá por este.** Le das la carpeta del
+  mod o el `.zip` y corre solo los controles que correspondan: plugin, rango
+  de ESL, mallas, colisiones, texturas, FOMOD y el orden del paquete. Contesta
+  en tres partes: **ARREGLA ESTO** (reprueba, exit 1), **REVISA** (puede estar
+  bien) y el resultado. No modifica nada ni necesita Blender. `--detalle`
+  muestra también lo que comprobó sin novedad.
+
+  Cuando se lo cuentes al usuario, traducí cada punto a qué ve en el juego y
+  qué tiene que hacer. No mira si el asset se ve bien, no compara contra el
+  vanilla (eso es `verificar_export.py` de `modelo-ia-a-skyrim`) ni entra en
+  un `.bsa`. Y hereda un falso positivo conocido: un record copiado del
+  vanilla con su versión vieja reprueba por `formVersion` aunque el juego lo
+  cargue ([trampa 26](references/trampas.md#26)).
 - **`scripts/nif_nodos.py`** — parser binario de la jerarquía `NiNode`, sin
   dependencias. Da posiciones y ejes **del archivo**. Su modo `--relativo-a`
   expresa un nodo en el espacio local de otro y calcula hacia dónde queda el

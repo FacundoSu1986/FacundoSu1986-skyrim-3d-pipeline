@@ -79,6 +79,7 @@ La skill [`asset-nuevo-skyrim`](skills/asset-nuevo-skyrim):
 | [`references/plugin-weap.md`](skills/asset-nuevo-skyrim/references/plugin-weap.md) | Los registros WEAP y STAT de un arma |
 | [`references/fomod.md`](skills/asset-nuevo-skyrim/references/fomod.md) | Cuándo hace falta un instalador FOMOD, la plantilla y qué rechaza Vortex |
 | [`references/trampas.md`](skills/asset-nuevo-skyrim/references/trampas.md) | 28 fallos que no tiran error |
+| [`scripts/revisar_mod.py`](skills/asset-nuevo-skyrim/scripts/revisar_mod.py) | **Un solo comando para revisar el mod entero** (carpeta o `.zip`): qué arreglar y qué mirar |
 | [`scripts/colision_caja.py`](skills/asset-nuevo-skyrim/scripts/colision_caja.py) | Las cajas de colisión de un NIF, contra lo que hace el corpus vanilla |
 | [`scripts/esl.py`](skills/asset-nuevo-skyrim/scripts/esl.py) | Marca (o desmarca) un plugin como ESL, comprobando antes si puede |
 | [`scripts/nif_nodos.py`](skills/asset-nuevo-skyrim/scripts/nif_nodos.py) | La misma jerarquía de nodos (copia idéntica a la de la otra skill) |
