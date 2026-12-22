@@ -28,7 +28,7 @@ brazos invisibles, la criatura peleando de espaldas, texturas superpuestas, una
 articulación perdida que nadie nota hasta que camina.
 
 Por eso la parte más valiosa de este repo no es el pipeline: son las listas de
-**fallos silenciosos** —40 en `modelo-ia-a-skyrim` y 28 en
+**fallos silenciosos** —40 en `modelo-ia-a-skyrim` y 29 en
 `asset-nuevo-skyrim`— con su síntoma y su arreglo, y la disciplina de
 verificación que los atrapa.
 
@@ -78,7 +78,7 @@ La skill [`asset-nuevo-skyrim`](skills/asset-nuevo-skyrim):
 | [`references/plugin-armo-arma.md`](skills/asset-nuevo-skyrim/references/plugin-armo-arma.md) | Los registros ARMO/ARMA de una armadura o un escudo |
 | [`references/plugin-weap.md`](skills/asset-nuevo-skyrim/references/plugin-weap.md) | Los registros WEAP y STAT de un arma |
 | [`references/fomod.md`](skills/asset-nuevo-skyrim/references/fomod.md) | Cuándo hace falta un instalador FOMOD, la plantilla y qué rechaza Vortex |
-| [`references/trampas.md`](skills/asset-nuevo-skyrim/references/trampas.md) | 28 fallos que no tiran error |
+| [`references/trampas.md`](skills/asset-nuevo-skyrim/references/trampas.md) | 29 fallos que no tiran error |
 | [`scripts/revisar_mod.py`](skills/asset-nuevo-skyrim/scripts/revisar_mod.py) | **Un solo comando para revisar el mod entero** (carpeta o `.zip`): qué arreglar y qué mirar |
 | [`scripts/mensajes_usuario.py`](skills/asset-nuevo-skyrim/scripts/mensajes_usuario.py) | Los mensajes de los controles, en lenguaje de usuario (lo usa `revisar_mod.py`) |
 | [`scripts/colision_caja.py`](skills/asset-nuevo-skyrim/scripts/colision_caja.py) | Las cajas de colisión de un NIF, contra lo que hace el corpus vanilla |

@@ -323,8 +323,8 @@ Synthesis— se pasa del final al leerlo.
 excepción sale cuando **un tamaño declarado miente**: el de un `GRUP` o el de
 un record. Pasa al agregar una referencia o borrar un subrecord sin rehacer el
 tamaño de **todos** los grupos que lo contienen: el `REFR` va adentro de cuatro
-niveles en la celda persistente y de seis en una celda común del exterior. Un `OFST`, una `RNAM` o una `MHDT` de largo raro **no** la producen.
-En 3.000 plugins rotos al azar la excepción salió en 656, y
+niveles en la celda persistente y de seis en una celda común del exterior. Un
+`OFST`, una `RNAM` o una `MHDT` de largo raro **no** la producen. En 3.000 plugins rotos al azar la excepción salió en 656, y
 `verificar_plugin.py` reprobó 655; el que falta tenía mal un subrecord del
 `REFR`, y eso lo ve `revisar_mod.py`.
 
@@ -335,9 +335,9 @@ Qué byte estaba mal en `GuardianesColegioHibernalia.esp` no se sabe: el archivo
 no se revisó.
 
 → `python scripts/revisar_mod.py <carpeta del mod>`. Si dice que el recorrido
-"no embaldosa", volvé a generar el plugin. Al escribirlo, armá los grupos **de adentro hacia afuera** y calculá cada tamaño del contenido ya
-armado. El `WRLD` tampoco se copia crudo: ver la [25](#25).
-
+"no embaldosa", volvé a generar el plugin. Al escribirlo, armá los grupos **de
+adentro hacia afuera** y calculá cada tamaño del contenido ya armado. El `WRLD`
+tampoco se copia crudo: ver la [25](#25).
 
 ## La colisión
 
