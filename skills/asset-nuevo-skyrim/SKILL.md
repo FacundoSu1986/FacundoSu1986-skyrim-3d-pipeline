@@ -257,16 +257,20 @@ iteración cuesta minutos y una captura de pantalla. Para aprovecharla:
 - **`scripts/revisar_mod.py`** — **empezá por este.** Le das la carpeta del
   mod o el `.zip` y corre solo los controles que correspondan: plugin, rango
   de ESL, mallas, colisiones, texturas, FOMOD y el orden del paquete. Contesta
-  en tres partes: **ARREGLA ESTO** (reprueba, exit 1), **REVISA** (puede estar
-  bien) y el resultado. No modifica nada ni necesita Blender. `--detalle`
-  muestra también lo que comprobó sin novedad.
+  en tres partes: **ARREGLÁ ESTO** (reprueba, exit 1), **REVISÁ ESTO** (puede estar
+  bien) y el resultado. No modifica nada ni necesita Blender. Cada punto dice
+  qué va a pasar en el juego, qué hacer y dónde. `--detalle` agrega el mensaje
+  técnico de cada control y lo que comprobó sin novedad.
 
-  Cuando se lo cuentes al usuario, traducí cada punto a qué ve en el juego y
-  qué tiene que hacer. No mira si el asset se ve bien, no compara contra el
+  Al usuario mostrale la salida normal; para arreglarlo vos, usá la de
+  `--detalle`. No mira si el asset se ve bien, no compara contra el
   vanilla (eso es `verificar_export.py` de `modelo-ia-a-skyrim`) ni entra en
   un `.bsa`. Y hereda un falso positivo conocido: un record copiado del
   vanilla con su versión vieja reprueba por `formVersion` aunque el juego lo
   cargue ([trampa 26](references/trampas.md#26)).
+- **`scripts/mensajes_usuario.py`** — no se corre: es la tabla que pasa los
+  mensajes de los controles a lenguaje de usuario. Si agregás un mensaje a un
+  control, un test pide su fila acá.
 - **`scripts/nif_nodos.py`** — parser binario de la jerarquía `NiNode`, sin
   dependencias. Da posiciones y ejes **del archivo**. Su modo `--relativo-a`
   expresa un nodo en el espacio local de otro y calcula hacia dónde queda el

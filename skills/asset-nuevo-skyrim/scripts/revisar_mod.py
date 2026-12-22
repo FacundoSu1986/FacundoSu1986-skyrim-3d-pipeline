@@ -20,6 +20,10 @@ Mira que hay en el paquete y corre lo que corresponde:
 ARREGLA es lo que reprueba. REVISA no reprueba: puede estar bien, y el script
 no tiene como saberlo -- una textura que no esta en el mod puede ser del juego.
 
+Lo que se imprime esta dicho para quien hace el mod: que pasa, que hacer y
+donde (mensajes_usuario.py). --detalle agrega el texto tecnico de cada
+control, que es el que sirve para arreglar un script o preguntarle a otro.
+
 De donde sale lo que este archivo agrega a los otros controles: la version BS
 100 la tienen 22.393 de las 22.394 mallas vanilla; 0 de 32.241 texturas tienen
 un lado que no sea potencia de dos (census/hallazgos_texturas.md, 4). Las
@@ -37,6 +41,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import colision_caja  # noqa: E402
 import esl  # noqa: E402
+import mensajes_usuario  # noqa: E402
 import nif_nodos  # noqa: E402
 import verificar_fomod  # noqa: E402
 import verificar_plugin  # noqa: E402
@@ -55,6 +60,7 @@ IMAGENES = (".png", ".tga", ".jpg", ".jpeg", ".bmp", ".tif", ".tiff")
 RUTINA = re.compile(
     r"record\(s\) propio\(s\)|comprobada\(s\)|, el de su tipo \(|"
     r"buscados en el paquete|: material direccional |"
+    r"es un baston: Prn |es de un master y no se puede verificar|"
     r"lleva OFST \(\d+ entradas, todas dentro")
 
 
@@ -344,33 +350,55 @@ def revisar(raiz):
 
 
 # --------------------------------------------------------------------------
-def _lista(titulo, cosas):
-    if not cosas:
-        return
-    print("\n%s (%d)" % (titulo, len(cosas)))
-    anterior = None
+def agrupar(cosas):
+    """[(problema, arreglo, [lugares])]: el mismo problema en veinte archivos
+    se dice una vez."""
+    grupos, orden = {}, []
     for donde, texto in cosas:
-        if donde != anterior:
-            print("  %s" % donde)
-            anterior = donde
-        print("    - %s" % texto)
+        clave = mensajes_usuario.traducir(texto)
+        if clave not in grupos:
+            grupos[clave] = []
+            orden.append(clave)
+        n = mensajes_usuario.registro(texto)
+        lugar = "%s (objeto %s en xEdit)" % (donde, n) if n else donde
+        if lugar not in grupos[clave]:
+            grupos[clave].append(lugar)
+    return [(p, a, grupos[(p, a)]) for p, a in orden]
+
+
+def _imprimir_grupos(titulo, cosas):
+    grupos = agrupar(cosas)
+    if not grupos:
+        return
+    print("\n%s (%d)" % (titulo, len(grupos)))
+    for k, (problema, arreglo, lugares) in enumerate(grupos, 1):
+        print("\n %2d. %s" % (k, problema))
+        if arreglo:
+            print("     Qué hacer: %s" % arreglo)
+        if lugares != ["el paquete"]:
+            print("     Dónde: %s" % _cortar(lugares))
 
 
 def imprimir(nombre, inf, detalle):
-    plural = {"plugin": "plugins", "malla": "mallas", "textura": "texturas"}
+    plural = {"plugin": "plugins", "malla": "mallas", "textura": "texturas",
+              "FOMOD": "instalador FOMOD"}
     print("== %s: %s" % (nombre, ", ".join(
-        "%d %s" % (n, k if n == 1 else plural.get(k, k))
+        "%d %s" % (n, k if n == 1 and k != "FOMOD" else plural[k])
         for k, n in inf.cuenta.items()) or "nada para revisar"))
-    _lista("ARREGLA ESTO", inf.arregla)
-    _lista("REVISA (puede estar bien)", inf.revisa)
+    _imprimir_grupos("ARREGLÁ ESTO", inf.arregla)
+    _imprimir_grupos("REVISÁ ESTO (puede estar bien)", inf.revisa)
     if detalle:
-        _lista("DETALLE", inf.detalle)
+        print("\nDETALLE TÉCNICO")
+        for que, cosas in (("FALLA", inf.arregla), ("AVISO", inf.revisa),
+                           ("ok", inf.detalle)):
+            for donde, texto in cosas:
+                print("  [%s] %s: %s" % (que, donde, texto))
     if inf.arregla:
-        print("\nRESULTADO: NO esta listo. Arregla lo de arriba y volve a "
-              "correrlo.")
+        print("\nRESULTADO: el mod todavía NO está listo. Arreglá lo de arriba "
+              "y volvé a correr esto.")
     else:
-        print("\nRESULTADO: sin fallas en los archivos. Falta lo que ningun "
-              "script ve: probarlo en el juego.")
+        print("\nRESULTADO: los archivos están bien. Ahora probalo en el "
+              "juego: cómo se ve no lo puede revisar ningún programa.")
 
 
 def correr(ruta, detalle=False):
@@ -383,12 +411,13 @@ def correr(ruta, detalle=False):
                     z.extractall(tmp)
             except (OSError, RuntimeError, NotImplementedError,
                     zipfile.BadZipFile) as e:
-                print("== %s\nNo se pudo abrir el .zip: %s" % (ruta, e))
+                print("== %s\nNo se pudo abrir el .zip: puede estar dañado o "
+                      "tener contraseña. (%s)" % (ruta, e))
                 return 1
             inf = revisar(tmp)
     else:
-        print("== %s\nNo existe, o no es una carpeta ni un .zip. Un .7z o "
-              ".rar hay que extraerlo antes." % ruta)
+        print("== %s\nNo existe, o no es una carpeta ni un .zip. Si es un "
+              ".7z o un .rar, extraelo y pasale la carpeta." % ruta)
         return 1
     imprimir(os.path.basename(os.path.normpath(ruta)), inf, detalle)
     return 1 if inf.arregla else 0
@@ -450,6 +479,10 @@ def autotest():
 
 
 def main(argv):
+    # Una consola de Windows que no tiene un caracter (el nombre de un archivo
+    # en japones) no puede cortar la revision a la mitad.
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(errors="replace")
     if argv == ["--autotest"]:
         return autotest()
     detalle = "--detalle" in argv

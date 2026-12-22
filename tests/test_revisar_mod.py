@@ -77,8 +77,8 @@ class RevisarModTests(unittest.TestCase):
             z.writestr("fomod/ModuleConfig.xml", rm.verificar_fomod.SANO)
         codigo, salida = self._correr(ruta)
         self.assertEqual(codigo, 0, salida)
-        self.assertNotIn("REVISA", salida)
-        self.assertIn("probarlo en el juego", salida)
+        self.assertNotIn("REVISÁ", salida)
+        self.assertIn("probalo en el juego", salida)
 
     def test_prn_equivocado(self):
         self._reprueba(dict(_mod(), **{NIF: ns.construir_arma("SHIELD")[0]}),
@@ -147,11 +147,27 @@ class RevisarModTests(unittest.TestCase):
         m = _mod()
         for k in range(20):
             m["meshes/prueba/h%d.nif" % k] = _material(
-                "textures\\vanilla\\t%02d.dds" % k)
+                "textures\\juego\\t%02d.dds" % k)
         inf = self._inf(m)
         self.assertEqual(len(inf.revisa), 1, inf.revisa)
         self.assertIn("20 archivo(s)", inf.revisa[0][1])
         self.assertIn("y 12 mas", inf.revisa[0][1])
+
+    def test_la_salida_habla_para_la_persona(self):
+        """Lo tecnico sale solo con --detalle, y el mismo problema en dos
+        archivos se dice una vez."""
+        m = dict(_mod(), **{NIF: ns.construir_arma("SHIELD")[0],
+                            TEX: rm._dds(mips=1),
+                            "textures/prueba/b.dds": rm._dds(mips=1)})
+        raiz = self._escribir(m)
+        codigo, salida = self._correr(raiz)
+        self.assertEqual(codigo, 1)
+        self.assertNotIn("REGLA", salida)
+        self.assertIn("(objeto 01000800 en xEdit)", salida)
+        self.assertEqual(salida.count("titilar"), 1)
+        self.assertIn("textures/prueba/b.dds, textures/prueba/hoja.dds",
+                      salida)
+        self.assertIn("REGLA WEAP Prn", self._correr(raiz, "--detalle")[1])
 
     def test_no_modifica_el_mod(self):
         raiz = self._escribir(_mod())
@@ -169,7 +185,7 @@ class RevisarModTests(unittest.TestCase):
         os.makedirs(vacia)
         codigo, salida = self._correr(vacia)
         self.assertEqual(codigo, 1)
-        self.assertIn("NO esta listo", salida)
+        self.assertIn("NO está listo", salida)
 
     def test_autotest(self):
         codigo, salida = self._correr("--autotest")
