@@ -204,6 +204,27 @@ def _datos_weap(d, off):
             "plantilla": "CNAM" in subs}
 
 
+def _datos_nieve(tipo, subs):
+    """Lo que decide la nieve direccional. Layout segun xEdit
+    (wbDefinitionsTES5.pas, commit eb8bada), None = el campo no esta:
+      STAT DNAM: angulo f32, FormID del MATO, y con 12 bytes, u8 "Considered
+                 Snow" + 3 sin uso.
+      MATO DATA: 4+3+1+3 floats, u32 "Single Pass" en +44 y, con 52 bytes,
+                 u32 "Is Snow" en +48."""
+    if tipo == "STAT":
+        b = subs.get("DNAM", b"")
+        if len(b) < 8:
+            return {"angulo": None, "mato": 0, "nieve": None}
+        angulo, mato = struct.unpack_from("<fI", b)
+        return {"angulo": angulo, "mato": mato,
+                "nieve": bool(b[8]) if len(b) >= 12 else None}
+    b = subs.get("DATA", b"")
+    return {"una_pasada": bool(struct.unpack_from("<I", b, 44)[0])
+            if len(b) >= 48 else None,
+            "nieve": bool(struct.unpack_from("<I", b, 48)[0])
+            if len(b) >= 52 else None}
+
+
 def _resolver(base, ruta_modl):
     """La ruta del NIF bajo `base`, sin distinguir mayusculas -- como el
     sistema de archivos del juego --, o None. Los MODL van relativos a meshes/
@@ -287,6 +308,13 @@ def leer(ruta, meshes=None):
                              for x in struct.unpack_from(
                                  "<%dI" % (len(b) // 4), b) if x]
                     if any(t == "OFST" for t, _b in subs) else None}
+        if tag in (b"STAT", b"MATO"):
+            try:
+                r["nieve"] = _datos_nieve(r["tipo"], dict(subrecords(d, o)))
+            except (ValueError, zlib.error, struct.error) as e:
+                return {"records": [], "n_masters": 0,
+                        "error": "%s %08X ilegible: %s"
+                                 % (r["tipo"], r["form_id"], e)}
         if tag == b"WEAP":
             try:
                 r["weap"] = _datos_weap(d, o)
@@ -344,6 +372,7 @@ def juzgar(info):
     fallas += regla_referencias(info["records"], notas)
     fallas += _reglas_wrld(info, notas)
     fallas += _regla_full(info, notas)
+    _obs_nieve(info, notas)
 
     propios = sum(1 for r in info["records"]
                   if r["tipo"] != "TES4" and (r["form_id"] >> 24) == n)
@@ -470,6 +499,47 @@ def _reglas_wrld(info, notas):
                 "ninguna)." % (cual, w["rnam"], N_OVERRIDE_RNAM,
                                N_WRLD_OVERRIDE))
     return fallas
+
+
+def _obs_nieve(info, notas):
+    """Nieve direccional (trampa 28): OBSERVACIONES, no reglas. Los campos
+    salen de xEdit; cuantos STAT vanilla los llevan de acuerdo con su MATO no
+    esta medido, y una regla sin medir puede reprobar algo que anda."""
+    n = info["n_masters"]
+    de = dict((r["form_id"], r) for r in info["records"])
+    si_no = {True: "si", False: "no", None: "el campo no esta"}
+    for r in info["records"]:
+        s = r.get("nieve")
+        if r["tipo"] != "STAT" or not s:
+            continue
+        cual = "STAT %08X" % r["form_id"]
+        if not s["mato"]:
+            if s["nieve"]:
+                notas.append("OBS %s tiene Considered Snow y ningun material "
+                             "direccional (MATO)." % cual)
+            continue
+        notas.append("OBS %s: material direccional %08X, angulo %g, "
+                     "Considered Snow: %s"
+                     % (cual, s["mato"], s["angulo"], si_no[s["nieve"]]))
+        if not 30 <= s["angulo"] <= 120:
+            notas.append("OBS %s: el angulo %g esta fuera del 30-120 que "
+                         "indica xEdit." % (cual, s["angulo"]))
+        m = de.get(s["mato"])
+        if m is None:
+            notas.append(
+                "OBS %s: su material %s"
+                % (cual, "es de un master: mira en xEdit si tiene Is Snow, y "
+                   "que coincida con Considered Snow."
+                   if (s["mato"] >> 24) < n else "no existe en este plugin."))
+        elif m["tipo"] != "MATO":
+            notas.append("OBS %s: su material es un %s y no un MATO."
+                         % (cual, m["tipo"]))
+        elif m.get("nieve") and bool(m["nieve"]["nieve"]) != bool(s["nieve"]):
+            notas.append(
+                "OBS %s: Considered Snow (%s) no coincide con el Is Snow de "
+                "su MATO (%s). Si es nieve, van los dos; si es musgo o "
+                "ceniza, ninguno."
+                % (cual, si_no[s["nieve"]], si_no[m["nieve"]["nieve"]]))
 
 
 def es_texto(b):

@@ -1,9 +1,10 @@
-# Trampas: veintiséis fallos que no tiran error
+# Trampas: veintiocho fallos que no tiran error
 
 Casi todas se pagaron en `Escudo_Dwemer_SE_v01` (un escudo dwemer nuevo, con
 panel transparente, para Skyrim SE); la [4b](#4b), la [23](#23) y la [24](#24)
 salieron del hacha de Tencent, la [25](#25) del Retrete VIP y la [26](#26) del
-mod de prueba de la issue #31. **Ninguna tira excepción.** El pipeline termina `ok`, el mod
+mod de prueba de la issue #31. La [27](#27) y la [28](#28) salen de leer código
+fuente ajeno, no de un mod propio. **Ninguna tira excepción.** El pipeline termina `ok`, el mod
 se instala, y el problema aparece mirando el archivo escrito o probando en el
 juego.
 
@@ -34,6 +35,10 @@ Empezá acá. La primera columna es lo que ve el jugador.
 | El panel transparente sale opaco | [14](#14), [15](#15), [16](#16) |
 | Partes que deberían ser opacas salen invisibles | [16](#16) |
 | El vidrio se dibuja por delante de lo que tiene detrás | [12](#12) |
+| No agarra nieve arriba, o la nieve no se ve como la de al lado | [28](#28) |
+| **En el gestor de mods** | |
+| Vortex dice "Invalid fomod" y el XML abre bien en todos lados | [27](#27) |
+| Instala sin error y falta una carpeta entera | [27](#27) |
 | **En el archivo** | |
 | El NIF no tiene un solo bloque `bhk` y el export dijo OK | [10](#10) |
 | Hay `bhkCollisionObject` pero sin cuerpo ni forma | [11](#11) |
@@ -192,6 +197,75 @@ DLC reescribieron en 44 con el mismo modelo:
 
 El `MODT` tampoco es obligatorio: 118 `STAT` oficiales con modelo no lo
 llevan.
+
+### 27. Vortex rechaza un FOMOD que cualquier editor abre bien {#27}
+
+`[PROVIDER]` Vortex valida el `ModuleConfig.xml` antes de instalar, y es más
+estricto que un lector de XML común. **El caso que más engaña es la cabecera.**
+`ElementTree` de Python —lo primero que usa una IA para generar XML— escribe:
+
+```
+<?xml version='1.0' encoding='utf-8'?>     ← comillas simples: falla
+<?xml version="1.0" encoding="UTF-8"?>     ← esta anda
+```
+
+Las dos son XML válido. Vortex pasa el texto a UTF-16 y borra el `encoding`
+de la cabecera, pero su expresión regular solo lo encuentra con comillas
+**dobles** y pegado al `=`. Con las simples queda una cabecera que dice UTF-8
+sobre bytes UTF-16 y el mensaje es *hexadecimal value 0x00, is an invalid
+character*, que no se parece en nada a la causa.
+
+Las otras: el **orden** de los elementos es obligatorio, falta
+`typeDescriptor`, un `True` de Python en vez de `true`, un `&` suelto, y un
+`<folder>` que no existe, que **se instala vacío sin avisar**.
+
+→ `python scripts/verificar_fomod.py <carpeta del mod o .zip>` antes de
+publicar. La plantilla y la tabla completa, en `references/fomod.md`. Y si el
+mod no tiene opciones para elegir, **no lleva FOMOD**.
+
+### 28. La nieve direccional depende de tres archivos, y ninguno avisa {#28}
+
+La nieve que se acumula sola en la cara de arriba de una roca no está en la
+textura: la proyecta el motor. Hace falta que coincidan el `STAT`, el `MATO` y
+la malla.
+
+**En el plugin**, según las definiciones de xEdit:
+- el `DNAM` del `STAT` lleva el ángulo máximo, el FormID del `MATO` y, solo en
+  SE, **`Considered Snow`** (el byte 8);
+- el `DATA` del `MATO` lleva `Single Pass` y, solo en SE, **`Is Snow`** (el
+  u32 en +48, desde la versión 43).
+
+Un plugin portado de LE, o clonado de un record viejo, no tiene esos dos
+campos de SE, y agregarlos no es solo cambiar un número: el largo del `DNAM`
+va con la versión del record (la [26](#26)). `Considered Snow` **no va en 1
+por defecto**: es para nieve, no para musgo ni ceniza. Que `Considered Snow` e
+`Is Snow` tengan que coincidir es lo razonable, no algo medido.
+
+**En la malla** `[PROVIDER]`, según el shader `Lighting.hlsl` que publica
+Community Shaders, que reconstruye el del juego:
+
+```
+peso = normal · dirección × ALFA DEL VÉRTICE − ruido − umbral
+```
+
+- **El alfa de los colores de vértice borra la nieve.** Con alfa 0 no hay
+  nieve nunca; sin colores de vértice vale 1. Es el mismo canal que la
+  [16](#16) usa para transparentar: pintar uno pisa al otro.
+- **Una malla skinneada no la recibe.** Y el campo está en `STAT`: es para
+  rocas, edificios y clutter fijo, no para una armadura.
+- Con shader de paralaje (`PARALLAX` o `MULTI_LAYER_PARALLAX`) el color de la
+  nieve **no se aplica**.
+- Usa la normal: con normales invertidas la nieve sale abajo.
+
+No confundirla con el tipo de shader `Sparkle Snow` (14) de una pieza del NIF:
+esa es otra cosa, y ponerlo no hace que el objeto junte nieve.
+
+→ Partí de un `STAT` vanilla de la misma clase que ya tenga nieve y copiá su
+`DNAM` **con la versión**. `scripts/verificar_plugin.py` muestra los campos de
+cada `STAT` con material y avisa si no coinciden (como observación, porque
+nadie midió el corpus todavía). El alfa de los vértices miralo en Blender o en
+NifSkope: ningún script de la skill lo controla para la nieve. **Nada de esta
+trampa se probó en el juego.**
 
 ## La colisión
 
