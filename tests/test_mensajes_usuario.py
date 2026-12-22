@@ -66,6 +66,9 @@ def _plugin_extra():
     base = {"n_masters": 1, "error": None}
     vp.juzgar(dict(base, records=[dict(r, weap=w)]))
     vp.juzgar(dict(base, records=[dict(r, version=0)] * 30))
+    vp.juzgar(dict(base, records=[dict(r, tipo="STAT", nieve={
+        "angulo": 90.0, "mato": 0x800, "nieve": True, "nif": "a.nif",
+        "raiz": "NiNode"})]))
     vp.juzgar(vp.leer("no existe.esp"))
     vp.juzgar(dict(base, localizado=False, records=[
         {"tipo": "MISC", "form_id": 0x800, "version": 44, "full": b"Axe\0"}]))

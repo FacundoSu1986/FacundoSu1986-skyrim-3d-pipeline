@@ -249,7 +249,7 @@ iteración cuesta minutos y una captura de pantalla. Para aprovecharla:
 - **`references/fomod.md`** — cuándo hace falta un instalador FOMOD, una
   plantilla que valida, y qué rechaza Vortex. **Leelo antes de escribir un
   `ModuleConfig.xml`**, a mano o con un script.
-- **`references/trampas.md`** — veintiocho fallos que no tiran error, con
+- **`references/trampas.md`** — veintinueve fallos que no tiran error, con
   índice por síntoma. **Leelo entero antes de empezar**, no cuando algo falle.
 
 ## Scripts
@@ -327,7 +327,7 @@ iteración cuesta minutos y una captura de pantalla. Para aprovecharla:
   `--autotest` y `--falsificar <carpeta meshes>`, que tuerce cuatro campos de
   cajas vanilla reales y exige que el control las pesque.
 - **`scripts/verificar_plugin.py`** — lee un `.esp`/`.esl` **terminado** y
-  reprueba lo que el juego lee mal sin avisar. Siete REGLAS: **`formVersion
+  reprueba lo que el juego lee mal sin avisar. Ocho REGLAS: **`formVersion
   == 44`** en cada record (10.273 de 10.273 en los plugins autorados para SE),
   **índice de mod ≤ cantidad de masters** (1.188.810 de 1.188.811; la
   excepción es un `GMST` sucio de `Skyrim.esm`), en cada **`WEAP`** `DATA` de
@@ -341,6 +341,9 @@ iteración cuesta minutos y una captura de pantalla. Para aprovecharla:
   `WRLD` cae dentro del archivo (76.250 de 76.250); y en un plugin **no
   localizado** cada `FULL` es texto, no un ID de 4 bytes. Un override de
   `WRLD` con `RNAM` es observación (10 de 45 overrides oficiales lo llevan).
+  La octava: un `STAT` con material de nieve cuya malla tiene de raíz un
+  `NiNode` ([trampa 28](references/trampas.md#28)). Sale de un cierre real, no
+  de medir el vanilla.
 
   Es para **tu** plugin. Pasado sobre `Skyrim.esm` reprueba 1,1 millones de
   records que el juego carga perfecto: los masters de 2011 conservan la versión

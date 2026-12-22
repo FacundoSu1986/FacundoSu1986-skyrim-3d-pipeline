@@ -17,7 +17,8 @@ REHACER_PLUGIN = ("Volvé a generar el plugin, o abrilo y guardalo de nuevo en "
                   "el Creation Kit de Skyrim SE.")
 REEXPORTAR = "Volvé a exportar la malla."
 CORRUPTO = ("El plugin está dañado o incompleto y no se puede leer entero. El "
-            "juego puede no cargarlo o cerrarse.")
+            "juego puede cerrarse, y programas como Synthesis se cortan con "
+            "un error.")
 
 
 def _lugar(ruta):
@@ -107,6 +108,12 @@ _TABLA = [
      "Tu plugin cambia un mundo del juego y arrastra una lista copiada del "
      "original que puede tapar cambios de los DLC.",
      "Si no la necesitás, borrá los campos \"RNAM\" de ese mundo en xEdit."),
+    (r"^REGLA nieve raiz: .* es un (?P<r>\w+), no un",
+     "El juego se va a cerrar cuando aparezca este objeto: usa un material de "
+     "nieve (o musgo, ceniza) y su malla no está armada para llevarlo.",
+     "En NifSkope, convertí el primer nodo de la malla, que ahora es un {r}, "
+     "a BSFadeNode (clic derecho, Block, Convert). O sacale el material al "
+     "objeto en el Creation Kit."),
     (r"^REGLA FULL",
      "El nombre se va a ver mal en el juego, con símbolos raros: se copió un "
      "número interno en vez del texto.",

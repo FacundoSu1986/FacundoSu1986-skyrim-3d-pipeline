@@ -96,7 +96,7 @@ columna dice si alcanza para instalar.
 
 | Error | ¿Se salva con "Ignorar"? |
 |---|---|
-| `encoding='utf-8'` con comillas simples, o `encoding = "…"` con espacios | sí, pero cada usuario ve el error |
+| `encoding='utf-8'` con comillas simples, o `encoding = "…"` con espacios. Vortex dice `Xml_InvalidCharacter, 1, 39` | sí, pero cada usuario ve el error |
 | `noNamespaceSchemaLocation` con comillas simples o con otro prefijo | sí, ídem |
 | Sin `noNamespaceSchemaLocation`: valida contra el esquema 1.0 | no |
 | `xmlns="…"` en `<config>`: pasa la validación y falla después | no llega a ofrecerlo |

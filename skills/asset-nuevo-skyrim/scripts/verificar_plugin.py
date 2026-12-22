@@ -102,6 +102,12 @@ REGLA 7 -- en un plugin NO localizado (bandera 0x80 del TES4 apagada), cada
     caracteres; por eso una FULL de 4 bytes en un override de un plugin no
     localizado deja ademas una OBSERVACION.
 
+REGLA 8 -- la malla de un STAT con material direccional (un MATO en el DNAM:
+    nieve, musgo, ceniza) no tiene de raiz un NiNode. NO esta medida sobre los
+    plugins vanilla: sale de un cierre real (trampa 28). Reprueba solo NiNode,
+    que es lo que se vio; de las otras raices no se dice nada. La malla se
+    busca en meshes/ al lado del plugin, y si no esta no se juzga.
+
 Y un requisito previo que no es regla sino lectura: el recorrido tiene que
 embaldosar el archivo. Si no cierra, no hay nada que juzgar, y eso es una falla.
 
@@ -151,6 +157,9 @@ N_WRLD_OFST = 94          # WRLD oficiales, todos con OFST
 N_OFST_ENTRADAS = 76250   # entradas no nulas, 0 fuera de su archivo
 N_WRLD_OVERRIDE = 45
 N_OVERRIDE_RNAM = 10
+
+# REGLA 8: la unica raiz con un cierre registrado
+RAIZ_SIN_NIEVE = "NiNode"
 
 # REGLA 7
 LOCALIZADO = 0x80
@@ -252,6 +261,19 @@ def _prn(meshes, w):
             w["nif_error"] = "%s: %s" % (type(e).__name__, e)
 
 
+def _raiz(meshes, s, modl):
+    """Pone en `s` el tipo del nodo raiz de la malla, None si no se pudo
+    ver: que un NIF no se lea lo reprueba otro (revisar_mod.py)."""
+    s["nif"] = modl
+    s["raiz"] = None
+    ruta = _resolver(meshes, modl) if modl else None
+    if ruta:
+        try:
+            s["raiz"] = nif_nodos.leer(ruta)["bloques"][0][0]
+        except (ValueError, IndexError, struct.error, OSError):
+            pass
+
+
 def leer(ruta, meshes=None):
     """{records: [{tipo, form_id, version}], n_masters, error}.
 
@@ -271,6 +293,8 @@ def leer(ruta, meshes=None):
         return {"records": [], "n_masters": 0,
                 "error": "el recorrido no embaldosa el archivo: esta truncado "
                          "o un tamano declarado miente"}
+    meshes = meshes or os.path.join(os.path.dirname(
+        os.path.abspath(ruta)), "meshes")
     records = []
     for tag, o, grupo in recs:
         r = {"tipo": tag.decode("ascii", "replace"),
@@ -310,19 +334,22 @@ def leer(ruta, meshes=None):
                     if any(t == "OFST" for t, _b in subs) else None}
         if tag in (b"STAT", b"MATO"):
             try:
-                r["nieve"] = _datos_nieve(r["tipo"], dict(subrecords(d, o)))
+                subs = dict(subrecords(d, o))
+                r["nieve"] = _datos_nieve(r["tipo"], subs)
             except (ValueError, zlib.error, struct.error) as e:
                 return {"records": [], "n_masters": 0,
                         "error": "%s %08X ilegible: %s"
                                  % (r["tipo"], r["form_id"], e)}
+            if r["nieve"].get("mato"):
+                _raiz(meshes, r["nieve"], subs.get("MODL", b"").split(
+                    b"\x00")[0].decode("cp1252", "replace"))
         if tag == b"WEAP":
             try:
                 r["weap"] = _datos_weap(d, o)
             except (ValueError, zlib.error, struct.error) as e:
                 return {"records": [], "n_masters": 0,
                         "error": "WEAP %08X ilegible: %s" % (r["form_id"], e)}
-            _prn(meshes or os.path.join(os.path.dirname(
-                os.path.abspath(ruta)), "meshes"), r["weap"])
+            _prn(meshes, r["weap"])
         records.append(r)
     return {"records": records, "n_masters": len(esl.masters(d)),
             "error": None, "tam": len(d),
@@ -372,6 +399,7 @@ def juzgar(info):
     fallas += regla_referencias(info["records"], notas)
     fallas += _reglas_wrld(info, notas)
     fallas += _regla_full(info, notas)
+    fallas += _regla_nieve_raiz(info)
     _obs_nieve(info, notas)
 
     propios = sum(1 for r in info["records"]
@@ -499,6 +527,22 @@ def _reglas_wrld(info, notas):
                 "ninguna)." % (cual, w["rnam"], N_OVERRIDE_RNAM,
                                N_WRLD_OVERRIDE))
     return fallas
+
+
+def _regla_nieve_raiz(info):
+    """REGLA 8. Solo mira los STAT con material cuya malla se pudo abrir."""
+    fallas = []
+    for r in info["records"]:
+        s = r.get("nieve") or {}
+        if s.get("mato") and s.get("raiz") == RAIZ_SIN_NIEVE:
+            fallas.append(
+                "REGLA nieve raiz: STAT %08X lleva un material direccional "
+                "(MATO %08X) y la raiz de su malla %s es un %s, no un "
+                "BSFadeNode: el juego se cierra al cargar el objeto "
+                "(trampa 28)."
+                % (r["form_id"], s["mato"], s["nif"], s["raiz"]))
+    return _cortar(fallas[:LIMITE_DETALLE], len(fallas),
+                   "la raiz equivocada para un material direccional")
 
 
 def _obs_nieve(info, notas):
@@ -819,6 +863,20 @@ def autotest():
     # b"\x00" es un nombre vacio, texto valido: no es un ID
     for full in (b"Axe\x00", b"A\x00", b"\x00", b"Retrete VIP\x00"):
         caso("FULL %r sin localizar" % full, mundo(full=full), False, "REGLA")
+
+    # REGLA 8: la raiz de la malla de un STAT con material direccional
+    def nevado(raiz, mato=0x01000802):
+        r = _rec(form_id=0x01000801)
+        r["nieve"] = {"angulo": 90.0, "mato": mato, "nieve": True,
+                      "nif": "a.nif", "raiz": raiz}
+        return {"records": [r], "n_masters": 1, "error": None}
+
+    for raiz in sorted(nif_nodos.TIPOS_NODO) + ["BSTriShape"]:
+        caso("nieve sobre raiz %s" % raiz, nevado(raiz),
+             raiz == "NiNode", "REGLA nieve raiz")
+    caso("sin material la raiz no importa", nevado("NiNode", mato=0), False,
+         "REGLA")
+    caso("sin la malla no se juzga", nevado(None), False, "REGLA")
 
     print("autotest: %d casos, %d fallas" % (corridos[0], len(fallas)))
     for x in fallas:

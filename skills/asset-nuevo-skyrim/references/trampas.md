@@ -1,10 +1,11 @@
-# Trampas: veintiocho fallos que no tiran error
+# Trampas: veintinueve fallos que no tiran error
 
 Casi todas se pagaron en `Escudo_Dwemer_SE_v01` (un escudo dwemer nuevo, con
 panel transparente, para Skyrim SE); la [4b](#4b), la [23](#23) y la [24](#24)
 salieron del hacha de Tencent, la [25](#25) del Retrete VIP y la [26](#26) del
-mod de prueba de la issue #31. La [27](#27) y la [28](#28) salen de leer código
-fuente ajeno, no de un mod propio. **Ninguna tira excepción.** El pipeline termina `ok`, el mod
+mod de prueba de la issue #31. La [27](#27), la [28](#28) y la
+[29](#29) salen de registros de error reales, cruzados con el código fuente
+de Vortex, CommonLibSSE y Mutagen. **Ninguna tira excepción.** El pipeline termina `ok`, el mod
 se instala, y el problema aparece mirando el archivo escrito o probando en el
 juego.
 
@@ -35,10 +36,12 @@ Empezá acá. La primera columna es lo que ve el jugador.
 | El panel transparente sale opaco | [14](#14), [15](#15), [16](#16) |
 | Partes que deberían ser opacas salen invisibles | [16](#16) |
 | El vidrio se dibuja por delante de lo que tiene detrás | [12](#12) |
+| Se cierra al acercarse a un objeto, y el registro nombra `BSFadeNode` y un `BGSMaterialObject` | [28](#28) |
 | No agarra nieve arriba, o la nieve no se ve como la de al lado | [28](#28) |
 | **En el gestor de mods** | |
-| Vortex dice "Invalid fomod" y el XML abre bien en todos lados | [27](#27) |
+| Vortex dice "Invalid fomod" o `Xml_InvalidCharacter, 1, 39`, y el XML abre bien en todos lados | [27](#27) |
 | Instala sin error y falta una carpeta entera | [27](#27) |
+| Synthesis se corta con `RecordException TuMod.esp => …<Worldspace>` | [29](#29) |
 | **En el archivo** | |
 | El NIF no tiene un solo bloque `bhk` y el export dijo OK | [10](#10) |
 | Hay `bhkCollisionObject` pero sin cuerpo ni forma | [11](#11) |
@@ -212,8 +215,18 @@ estricto que un lector de XML común. **El caso que más engaña es la cabecera.
 Las dos son XML válido. Vortex pasa el texto a UTF-16 y borra el `encoding`
 de la cabecera, pero su expresión regular solo lo encuentra con comillas
 **dobles** y pegado al `=`. Con las simples queda una cabecera que dice UTF-8
-sobre bytes UTF-16 y el mensaje es *hexadecimal value 0x00, is an invalid
-character*, que no se parece en nada a la causa.
+sobre bytes UTF-16. El mensaje no se parece en nada a la causa:
+
+```
+System.AggregateException … System.Xml.XmlException:
+Xml_MessageWithErrorPosition, Xml_InvalidCharacter, 1, 39
+```
+
+`[OBSERVED]` Es el error que se reportó, y sale idéntico al pasar esa cabecera
+por el código de validación de Vortex. El `1, 39` es "línea 1, columna 39": la
+cabecera mide 38 caracteres, así que **falla justo después de ella** y el resto
+del archivo puede estar perfecto. (Una versión con los textos en inglés dice
+*hexadecimal value 0x00, is an invalid character*.)
 
 Las otras: el **orden** de los elementos es obligatorio, falta
 `typeDescriptor`, un `True` de Python en vez de `true`, un `&` suelto, y un
@@ -241,6 +254,30 @@ va con la versión del record (la [26](#26)). `Considered Snow` **no va en 1
 por defecto**: es para nieve, no para musgo ni ceniza. Que `Considered Snow` e
 `Is Snow` tengan que coincidir es lo razonable, no algo medido.
 
+**La raíz de la malla: acá sí se cierra el juego.** `[OBSERVED]` Si el `STAT`
+lleva un `MATO` y la raíz de su NIF es un `NiNode`, el juego se cierra al
+cargar el objeto. Es el caso de `NordicMonument.esp`, en SE 1.5.97:
+
+```
+Excepción en SkyrimSE.exe+12DE47D
+[0] BSFadeNode::unk_12DE440+3D   [1] TESBoundObject::Clone3D_222410+B8A
+CX: NiNode "Scene Root"          BP: BGSMaterialObject 00108A84
+R15: TESObjectSTAT FE26C800, NordicMonument.esp      AX: 0 (NULL)
+```
+
+Cómo se lee: `Clone3D` está armando ese `STAT` y llama a una función de
+`BSFadeNode` con un `NiNode` y el material de nieve. En CommonLibSSE,
+`AsFadeNode()` de un nodo que no es `BSFadeNode` devuelve `nullptr`, y `AX`
+está en cero. Que `XMM9` valga 80 y `XMM1` 0,1736 —el coseno de 80°— ubica el
+cierre en la cuenta del ángulo. Es una **lectura del registro**: nadie cambió
+la raíz y volvió a entrar para confirmarlo, y en la pila también está
+`AutoParallax.dll`.
+
+`Skyrim.esm` no tiene la culpa, ni los mods de nieve que aparecen en el
+registro: figuran porque pisan ese `MATO`. El que hay que arreglar es el dueño
+del `STAT`. → En NifSkope, convertí la raíz a `BSFadeNode`;
+`exportar_nif.py` ya la escribe así.
+
 **En la malla** `[PROVIDER]`, según el shader `Lighting.hlsl` que publica
 Community Shaders, que reconstruye el del juego:
 
@@ -263,9 +300,44 @@ esa es otra cosa, y ponerlo no hace que el objeto junte nieve.
 → Partí de un `STAT` vanilla de la misma clase que ya tenga nieve y copiá su
 `DNAM` **con la versión**. `scripts/verificar_plugin.py` muestra los campos de
 cada `STAT` con material y avisa si no coinciden (como observación, porque
-nadie midió el corpus todavía). El alfa de los vértices miralo en Blender o en
-NifSkope: ningún script de la skill lo controla para la nieve. **Nada de esta
-trampa se probó en el juego.**
+nadie midió el corpus todavía); la raíz `NiNode` la **reprueba**. El alfa de los vértices miralo en Blender o en
+NifSkope: ningún script de la skill lo controla para la nieve. **Salvo el
+cierre por la raíz, nada de esta trampa se vio en el juego.**
+
+### 29. Synthesis se corta y nombra un mundo del juego, pero el roto es tu plugin {#29}
+
+`[OBSERVED]` Un parche de Synthesis que recorre todos los plugins ("Remove
+Landscape Vertex Color") se cortó así:
+
+```
+RecordException GuardianesColegioHibernalia.esp => 00003C:Skyrim.esm<Worldspace>
+System.ArgumentOutOfRangeException … GroupMajorRecordCacheWrapper.ConstructWrapper
+```
+
+`00003C:Skyrim.esm` es Tamriel, y parece un problema de `Skyrim.esm` o del
+parche. No: **el archivo roto es el que está antes de la flecha**. El plugin
+pisa Tamriel para colocar algo en el exterior, y Mutagen —la biblioteca de
+Synthesis— se pasa del final al leerlo.
+
+`[MEASURED]` Con Mutagen 0.55.0 y un plugin sintético que pisa `0000003C`, esa
+excepción sale cuando **un tamaño declarado miente**: el de un `GRUP` o el de
+un record. Pasa al agregar una referencia o borrar un subrecord sin rehacer el
+tamaño de **todos** los grupos que lo contienen: el `REFR` va adentro de cuatro
+niveles en la celda persistente y de seis en una celda común del exterior. Un `OFST`, una `RNAM` o una `MHDT` de largo raro **no** la producen.
+En 3.000 plugins rotos al azar la excepción salió en 656, y
+`verificar_plugin.py` reprobó 655; el que falta tenía mal un subrecord del
+`REFR`, y eso lo ve `revisar_mod.py`.
+
+Peor es cuando no se corta: con un subrecord de `WRLD` de largo mal declarado,
+Mutagen leyó 2 records de 4 **sin avisar**.
+
+Qué byte estaba mal en `GuardianesColegioHibernalia.esp` no se sabe: el archivo
+no se revisó.
+
+→ `python scripts/revisar_mod.py <carpeta del mod>`. Si dice que el recorrido
+"no embaldosa", volvé a generar el plugin. Al escribirlo, armá los grupos **de adentro hacia afuera** y calculá cada tamaño del contenido ya
+armado. El `WRLD` tampoco se copia crudo: ver la [25](#25).
+
 
 ## La colisión
 
