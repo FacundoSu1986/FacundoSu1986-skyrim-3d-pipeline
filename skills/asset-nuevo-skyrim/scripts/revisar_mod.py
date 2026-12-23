@@ -61,6 +61,7 @@ RUTINA = re.compile(
     r"record\(s\) propio\(s\)|comprobada\(s\)|, el de su tipo \(|"
     r"buscados en el paquete|: material direccional |"
     r"es un baston: Prn |es de un master y no se puede verificar|"
+    r"de layout comprobado\(s\)|pasan la REGLA 8: |"
     r"lleva OFST \(\d+ entradas, todas dentro")
 
 

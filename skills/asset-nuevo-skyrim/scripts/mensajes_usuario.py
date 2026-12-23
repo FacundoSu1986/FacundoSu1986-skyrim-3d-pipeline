@@ -62,6 +62,12 @@ _TABLA = [
      "Puede aparecer con peso 0 y daño 0, o cerrar el juego al arrancar.",
      REHACER_PLUGIN + " Si lo copiaste de un objeto original del juego y ya lo "
      "viste andar bien, puede ser una falsa alarma."),
+    (r"^REGLA layout",
+     "Este objeto mezcla datos de dos versiones del juego: Skyrim puede "
+     "cerrarse al arrancar, antes del menú.",
+     "Si lo copiaste de un objeto original, copiá también el número de "
+     "versión (\"Form Version\" en xEdit). O volvé a crearlo en el Creation Kit "
+     "de Skyrim SE."),
     (r"^REGLA indice de mod",
      "Este objeto depende de otro mod que no figura en la lista de requisitos "
      "del plugin.",

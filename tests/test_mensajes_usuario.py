@@ -69,6 +69,9 @@ def _plugin_extra():
     vp.juzgar(dict(base, records=[dict(r, tipo="STAT", nieve={
         "angulo": 90.0, "mato": 0x800, "nieve": True, "nif": "a.nif",
         "raiz": "NiNode"})]))
+    vp.juzgar(dict(base, records=[
+        dict(r, tipo="STAT", layout=[("DNAM", bytes(8))]),
+        dict(r, tipo="STAT", version=39, layout=[("DNAM", bytes(8))])]))
     vp.juzgar(vp.leer("no existe.esp"))
     vp.juzgar(dict(base, localizado=False, records=[
         {"tipo": "MISC", "form_id": 0x800, "version": 44, "full": b"Axe\0"}]))
