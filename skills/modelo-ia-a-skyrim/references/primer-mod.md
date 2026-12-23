@@ -132,7 +132,7 @@ los pasos 0, 1 y 10; el agente corre los del medio.
 | 7 | exportar el NIF | `exportar_nif.py` | el archivo existe y se puede releer |
 | 8 | verificarlo | `verificar_export.py` | pasa sobre **el archivo**, no sobre la escena |
 | 9 | que se pueda equipar | `census/escritor_plugin.py` + `verificar_plugin.py` | los registros ARMO/ARMA |
-| 10 | probarlo en el juego | vos | una captura |
+| 10 | revisar el mod entero y probarlo en el juego | `revisar_mod.py <carpeta o .zip>`, y vos | no pide arreglar nada, y una captura |
 
 Los pasos 9 y 10 son de la otra skill del repo,
 [`skills/asset-nuevo-skyrim/`](../../asset-nuevo-skyrim/SKILL.md): un NIF solo no
@@ -156,6 +156,7 @@ la traducción de lo que ves a lo que hay que correr. El número es la trampa en
 | El **metal se ve negro** | horneaste el albedo con `DIFFUSE` (trampa 31) | `hornear.py` |
 | Se ve **gris y plástico** en vez de metálico | PyNifly deja el material en `Default` y glossiness 20 (trampa 36) | `material_arma.py` |
 | **Pesa muchísimo** y el juego va lento | el decimado se topa con un piso (trampa 7) | `preparar_parte.py`: suelda las costuras antes de decimar (`--soldadura` si el aviso lo pide) |
+| **No sabés por dónde empezar** | — | `revisar_mod.py <carpeta o .zip>`: corre los controles juntos |
 | **No aparece en el inventario** | falta el plugin, o el `ARMO` está mal | `verificar_plugin.py` |
 | **Se equipa pero no se ve** | es otro bug, en otro archivo (el NIF y el plugin son dos) | `verificar_export.py` |
 | Blender dijo **"todo bien" pero el archivo no está** | Blender sin interfaz sale con 0 aunque el script reviente (trampa 37) | mirá el archivo, no el código de salida |

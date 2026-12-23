@@ -712,7 +712,7 @@ class LayoutComoElEscritorTests(unittest.TestCase):
     def test_la_familia_es_exactamente_la_medida(self):
         """El ancla. Los 6 subrecords de hashes y los dos umbrales, LITERALES
         y en las dos copias: son los medidos (11.526 + 23.815 subrecords, 711
-        + 11.915 DNAM de STAT, census/hallazgos_plugins.md entrada 19).
+        + 11.915 DNAM de STAT, census/hallazgos_plugins.md entrada 20).
         Compararlas entre si no alcanzaba: un septimo agregado a las dos
         pasaba sin que nadie lo midiera.
 
@@ -770,7 +770,7 @@ class FalsificarLayoutTests(unittest.TestCase):
     """--falsificar sobre una carpeta Data SINTETICA. El CI no tiene el
     juego: sin esto, la parte de la REGLA 8 de --falsificar no corre nunca
     ahi. La corrida sobre los 10 plugins esta en
-    census/hallazgos_plugins.md, entrada 19."""
+    census/hallazgos_plugins.md, entrada 20."""
 
     def _data(self, extra=None):
         ps = plugin_sintetico
