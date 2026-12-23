@@ -47,7 +47,7 @@ NO_CONTROLES = {
     "--angulo", "--capa", "--clase", "--continuar", "--distancia-ao",
     "--extrusion", "--force", "--margen",
     "--frente-az", "--girar-180", "--guardar-alto", "--help", "--json",
-    "--aplicar", "--marcadas", "--marcar", "--maximo", "--minimo",
+    "--aplicar", "--detalle", "--marcadas", "--marcar", "--maximo", "--minimo",
     "--muestras-ao", "--planar", "--prn", "--quitar", "--relativo-a",
     "--salida", "--soldadura", "--tope", "--vistas",
     "--sin-doble",   # hornear.py a la resolucion final: memoria, no un control

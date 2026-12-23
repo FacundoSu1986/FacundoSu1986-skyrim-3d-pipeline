@@ -1,6 +1,6 @@
 ---
 name: asset-nuevo-skyrim
-description: Crea un asset NUEVO y equipable para Skyrim SE — escudo, arma, pieza de armadura, clutter — desde el modelado en Blender hasta el plugin que lo registra. Usala cuando haya que hacer un item nuevo (no un replacer); cuando el item ya esté en el inventario pero no se equipe o sea invisible al equiparlo; cuando salga girado, flotando al costado del brazo o con el agarre lejos de la mano; cuando al soltarlo se hunda o salga volando; cuando haya que escribir, reparar o inspeccionar records ARMO/ARMA o WEAP de un .esp; cuando un arma pese 0 o haga 0 de daño con el valor bien, no se vea en primera persona o cuelgue envainada en el lugar equivocado; convertir un plugin a ESL, poner colisión Havok a un objeto suelto, o hacer un panel transparente estilo vidrio de Skyrim. También cuando el mod no aparezca con `help "..." 0`, o cuando haya que decidir qué campos llenar en el Creation Kit.
+description: Crea un asset NUEVO y equipable para Skyrim SE — escudo, arma, pieza de armadura, clutter — desde el modelado en Blender hasta el plugin que lo registra. Usala cuando haya que hacer un item nuevo (no un replacer); cuando el item ya esté en el inventario pero no se equipe o sea invisible al equiparlo; cuando salga girado, flotando al costado del brazo o con el agarre lejos de la mano; cuando al soltarlo se hunda o salga volando; cuando haya que escribir, reparar o inspeccionar records ARMO/ARMA o WEAP de un .esp; cuando un arma pese 0 o haga 0 de daño con el valor bien, no se vea en primera persona o cuelgue envainada en el lugar equivocado; convertir un plugin a ESL, poner colisión Havok a un objeto suelto, o hacer un panel transparente estilo vidrio de Skyrim. También si Vortex rechaza un FOMOD (ModuleConfig.xml) o un objeto no agarra nieve direccional (MATO). También cuando el mod no aparezca con `help "..." 0`, o cuando haya que decidir qué campos llenar en el Creation Kit.
 compatibility: Blender 4.4 con PyNifly (io_scene_nifly) para modelar y para exportar_nif.py, que escribe el NIF con la API del addon. Los demás scripts de la skill (plugin, ESL, colisión, nodos) son Python 3.11 o 3.12 sin nada fuera de la biblioteca estándar. Para copiar los valores del vanilla hacen falta Skyrim.esm y los NIF vanilla extraídos del juego, y el repo no los trae. Todo se midió sobre Skyrim SE.
 metadata:
   inputs: un modelo en Blender, propio o salido de modelo-ia-a-skyrim, o un plugin .esp/.esl a revisar o reparar
@@ -109,7 +109,11 @@ Pasos numerados, cada uno reejecutable solo y con su reporte JSON
 9. **Plugin**: ARMO + ARMA, con las razas adicionales copiadas del vanilla.
 10. **Render de pose** — el asset ya colgado del nodo, con el hueso dibujado.
 11. **ESL**, si el mod es chico.
-12. **Armar e instalar** el mod.
+12. **Armar e instalar** el mod. Si no hay opciones para elegir, un `.zip`
+    común, sin FOMOD. Si las hay, partí de la plantilla de
+    `references/fomod.md`: Vortex rechaza XML que otros aceptan ([trampa
+    27](references/trampas.md#27)). **Antes de instalar, siempre:**
+    `python scripts/revisar_mod.py <carpeta o .zip>`.
 
 ## El plugin: estar en el inventario no es equiparse
 
@@ -242,11 +246,31 @@ iteración cuesta minutos y una captura de pantalla. Para aprovecharla:
   `Prn` por tipo de arma, el set de impactos y el `TES4`. Medido sobre las
   3.359 `WEAP` vanilla y probado en el juego con el hacha de Tencent. **Leelo
   antes de hacer un arma.**
-- **`references/trampas.md`** — veintiséis fallos que no tiran error, con
+- **`references/fomod.md`** — cuándo hace falta un instalador FOMOD, una
+  plantilla que valida, y qué rechaza Vortex. **Leelo antes de escribir un
+  `ModuleConfig.xml`**, a mano o con un script.
+- **`references/trampas.md`** — veintinueve fallos que no tiran error, con
   índice por síntoma. **Leelo entero antes de empezar**, no cuando algo falle.
 
 ## Scripts
 
+- **`scripts/revisar_mod.py`** — **empezá por este.** Le das la carpeta del
+  mod o el `.zip` y corre solo los controles que correspondan: plugin, rango
+  de ESL, mallas, colisiones, texturas, FOMOD y el orden del paquete. Contesta
+  en tres partes: **ARREGLÁ ESTO** (reprueba, exit 1), **REVISÁ ESTO** (puede estar
+  bien) y el resultado. No modifica nada ni necesita Blender. Cada punto dice
+  qué va a pasar en el juego, qué hacer y dónde. `--detalle` agrega el mensaje
+  técnico de cada control y lo que comprobó sin novedad.
+
+  Al usuario mostrale la salida normal; para arreglarlo vos, usá la de
+  `--detalle`. No mira si el asset se ve bien, no compara contra el
+  vanilla (eso es `verificar_export.py` de `modelo-ia-a-skyrim`) ni entra en
+  un `.bsa`. Y hereda un falso positivo conocido: un record copiado del
+  vanilla con su versión vieja reprueba por `formVersion` aunque el juego lo
+  cargue ([trampa 26](references/trampas.md#26)).
+- **`scripts/mensajes_usuario.py`** — no se corre: es la tabla que pasa los
+  mensajes de los controles a lenguaje de usuario. Si agregás un mensaje a un
+  control, un test pide su fila acá.
 - **`scripts/nif_nodos.py`** — parser binario de la jerarquía `NiNode`, sin
   dependencias. Da posiciones y ejes **del archivo**. Su modo `--relativo-a`
   expresa un nodo en el espacio local de otro y calcula hacia dónde queda el
@@ -303,7 +327,7 @@ iteración cuesta minutos y una captura de pantalla. Para aprovecharla:
   `--autotest` y `--falsificar <carpeta meshes>`, que tuerce cuatro campos de
   cajas vanilla reales y exige que el control las pesque.
 - **`scripts/verificar_plugin.py`** — lee un `.esp`/`.esl` **terminado** y
-  reprueba lo que el juego lee mal sin avisar. Siete REGLAS: **`formVersion
+  reprueba lo que el juego lee mal sin avisar. Ocho REGLAS: **`formVersion
   == 44`** en cada record (10.273 de 10.273 en los plugins autorados para SE),
   **índice de mod ≤ cantidad de masters** (1.188.810 de 1.188.811; la
   excepción es un `GMST` sucio de `Skyrim.esm`), en cada **`WEAP`** `DATA` de
@@ -317,6 +341,9 @@ iteración cuesta minutos y una captura de pantalla. Para aprovecharla:
   `WRLD` cae dentro del archivo (76.250 de 76.250); y en un plugin **no
   localizado** cada `FULL` es texto, no un ID de 4 bytes. Un override de
   `WRLD` con `RNAM` es observación (10 de 45 overrides oficiales lo llevan).
+  La octava: un `STAT` con material de nieve cuya malla tiene de raíz un
+  `NiNode` ([trampa 28](references/trampas.md#28)). Sale de un cierre real, no
+  de medir el vanilla.
 
   Es para **tu** plugin. Pasado sobre `Skyrim.esm` reprueba 1,1 millones de
   records que el juego carga perfecto: los masters de 2011 conservan la versión
@@ -334,6 +361,17 @@ iteración cuesta minutos y una captura de pantalla. Para aprovecharla:
   la pone a una del 9, le mete al `OFST` una entrada fuera del archivo y
   juzga una `FULL` localizada como si el plugin no lo fuera. `--falsificar-prn <carpeta Data> <carpeta meshes>` le pone
   a cada arma base real cada `Prn` equivocado: 324 armas, 1.944 roturas.
+  Si un `STAT` lleva material direccional (nieve, [trampa
+  28](references/trampas.md#28)), muestra el ángulo y `Considered Snow`, y
+  avisa si no coincide con el `Is Snow` de su `MATO`. Es observación, no regla:
+  el corpus no se midió.
+- **`scripts/verificar_fomod.py`** — el instalador FOMOD, contra lo que exige
+  Vortex: cabecera, codificación, esquema 5.0 entero y que cada `source`
+  exista. Acepta la carpeta del mod, el `.zip` o el `ModuleConfig.xml`.
+  `--autotest` (30 casos). Comparado con el código de validación de Vortex
+  sobre 2.539 XML, 2.500 con roturas al azar: coincide en 2.535, y en los
+  otros 4 es más estricto a propósito (texto en ANSI, esquema 4.0 y un
+  booleano escrito `1`). `[PROVIDER]`
 - **`scripts/exportar_nif.py`** (Blender) — el paso 5 con un plan JSON: cada
   pieza es un objeto del `.blend` y copia la receta de shader de una pieza
   vanilla (el metal de un arma, el brillo de una pieza con Glow Shader: dos

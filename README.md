@@ -28,7 +28,7 @@ brazos invisibles, la criatura peleando de espaldas, texturas superpuestas, una
 articulación perdida que nadie nota hasta que camina.
 
 Por eso la parte más valiosa de este repo no es el pipeline: son las listas de
-**fallos silenciosos** —40 en `modelo-ia-a-skyrim` y 26 en
+**fallos silenciosos** —40 en `modelo-ia-a-skyrim` y 29 en
 `asset-nuevo-skyrim`— con su síntoma y su arreglo, y la disciplina de
 verificación que los atrapa.
 
@@ -77,7 +77,10 @@ La skill [`asset-nuevo-skyrim`](skills/asset-nuevo-skyrim):
 | [`references/nodo-de-anclaje.md`](skills/asset-nuevo-skyrim/references/nodo-de-anclaje.md) | El nodo del que cuelga el item y su giro |
 | [`references/plugin-armo-arma.md`](skills/asset-nuevo-skyrim/references/plugin-armo-arma.md) | Los registros ARMO/ARMA de una armadura o un escudo |
 | [`references/plugin-weap.md`](skills/asset-nuevo-skyrim/references/plugin-weap.md) | Los registros WEAP y STAT de un arma |
-| [`references/trampas.md`](skills/asset-nuevo-skyrim/references/trampas.md) | 26 fallos que no tiran error |
+| [`references/fomod.md`](skills/asset-nuevo-skyrim/references/fomod.md) | Cuándo hace falta un instalador FOMOD, la plantilla y qué rechaza Vortex |
+| [`references/trampas.md`](skills/asset-nuevo-skyrim/references/trampas.md) | 29 fallos que no tiran error |
+| [`scripts/revisar_mod.py`](skills/asset-nuevo-skyrim/scripts/revisar_mod.py) | **Un solo comando para revisar el mod entero** (carpeta o `.zip`): qué arreglar y qué mirar |
+| [`scripts/mensajes_usuario.py`](skills/asset-nuevo-skyrim/scripts/mensajes_usuario.py) | Los mensajes de los controles, en lenguaje de usuario (lo usa `revisar_mod.py`) |
 | [`scripts/colision_caja.py`](skills/asset-nuevo-skyrim/scripts/colision_caja.py) | Las cajas de colisión de un NIF, contra lo que hace el corpus vanilla |
 | [`scripts/esl.py`](skills/asset-nuevo-skyrim/scripts/esl.py) | Marca (o desmarca) un plugin como ESL, comprobando antes si puede |
 | [`scripts/nif_nodos.py`](skills/asset-nuevo-skyrim/scripts/nif_nodos.py) | La misma jerarquía de nodos (copia idéntica a la de la otra skill) |
@@ -86,6 +89,7 @@ La skill [`asset-nuevo-skyrim`](skills/asset-nuevo-skyrim):
 | [`scripts/donante_sintetico.py`](skills/asset-nuevo-skyrim/scripts/donante_sintetico.py) | Un donante hecho con PyNifly, sin el juego, para probar `exportar_nif.py` (Blender) |
 | [`scripts/correr_en_blender.py`](skills/asset-nuevo-skyrim/scripts/correr_en_blender.py) | El mismo de `modelo-ia-a-skyrim`: un script de Blender que revienta no sale con 0 |
 | [`scripts/verificar_plugin.py`](skills/asset-nuevo-skyrim/scripts/verificar_plugin.py) | El plugin terminado: formVersion, índices, WEAP, Prn |
+| [`scripts/verificar_fomod.py`](skills/asset-nuevo-skyrim/scripts/verificar_fomod.py) | El instalador FOMOD: lo que Vortex rechaza y los archivos que faltan |
 
 Y aparte, en [`census/`](census), las herramientas que producen los números:
 
