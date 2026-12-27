@@ -1,11 +1,12 @@
-# Trampas: veintinueve fallos que no tiran error
+# Trampas: treinta fallos que no tiran error
 
 Casi todas se pagaron en `Escudo_Dwemer_SE_v01` (un escudo dwemer nuevo, con
 panel transparente, para Skyrim SE); la [4b](#4b), la [23](#23) y la [24](#24)
 salieron del hacha de Tencent, la [25](#25) del Retrete VIP y la [26](#26) del
 mod de prueba de la issue #31. La [27](#27), la [28](#28) y la
 [29](#29) salen de registros de error reales, cruzados con el código fuente
-de Vortex, CommonLibSSE y Mutagen. **Ninguna tira excepción.** El pipeline termina `ok`, el mod
+de Vortex, CommonLibSSE y Mutagen, y la [30](#30), del registro de cierre de un
+mod con scripts propios. **Ninguna tira excepción.** El pipeline termina `ok`, el mod
 se instala, y el problema aparece mirando el archivo escrito o probando en el
 juego.
 
@@ -20,6 +21,7 @@ Empezá acá. La primera columna es lo que ve el jugador.
 |---|---|
 | **En el juego** | |
 | Se cierra en la pantalla de Bethesda, antes del menú | [26](#26) |
+| Se cierra antes del menú, y el registro nombra `CompiledScriptLoader` | [30](#30) |
 | Está en el inventario, dice "equipado", y no se dibuja | [1](#1), [4](#4) |
 | `help "nombre" 0` no devuelve nada | [2](#2) |
 | Se equipa y la armadura no sube | [3](#3) |
@@ -342,6 +344,49 @@ no se revisó.
 "no embaldosa", volvé a generar el plugin. Al escribirlo, armá los grupos **de
 adentro hacia afuera** y calculá cada tamaño del contenido ya armado. El `WRLD`
 tampoco se copia crudo: ver la [25](#25).
+
+## Los scripts
+
+### 30. Una explicación larga entre llaves en un `.psc` cierra el juego {#30}
+
+En Papyrus, lo que va entre llaves `{ }` debajo de `Scriptname`, de una función
+o de una propiedad **no es un comentario**: es documentación, y se compila
+dentro del `.pex` como una cadena más. El juego copia cada cadena en un espacio
+de 4096 bytes **sin mirar si entra**. El compilador no avisa, y ninguna
+herramienta que lea el `.pex` por su cuenta lo nota.
+
+`[OBSERVED]` Un mod documentaba su script principal con un texto que fue
+creciendo versión a versión: 3.307 bytes, 3.995 y 4.212. Con el último, el
+juego se cerró tres veces de tres, siempre en `SkyrimSE.exe+143E7DD` (1.6.1170)
+y antes del menú. El registro de cierre coincide con el archivo en todo:
+
+| En el registro | En el `.pex` |
+|---|---|
+| `BSScript::CompiledScriptLoader` y el nombre del script en la pila | es ese script |
+| el largo de la cadena, `0x1074` | 4.212, la explicación |
+| la cantidad de cadenas, `0x49B` | 1.179 |
+| `RAX`, una "dirección" que en ASCII es texto | los bytes 4096 a 4103 de la explicación |
+
+La última fila es la que da el tope: lo que está pegado al espacio de 4096
+bytes quedó pisado por el byte 4096 de la cadena. Con el cero final entran
+**4.095 bytes**. Son bytes en UTF-8: una letra con tilde cuenta dos.
+
+`[MEASURED]` En los 14.302 `.pex` de `Skyrim - Misc.bsa`, `_ResourcePack.bsa` y
+cuatro BSA de Creation Club, con 633.812 cadenas, la más larga mide **2.037**
+bytes, y también es una explicación entre llaves.
+
+El fallo no espera a que el script corra: basta con que el plugin lo tenga
+adjunto a un registro. Por eso pasa en todas las partidas, también en una
+nueva, y sacar opciones del instalador no lo evita.
+
+→ Entre llaves, una línea. Lo largo va en comentarios, con `;` o entre `;/` y
+`/;`, que no se compilan. Lo mismo vale para un literal entre comillas.
+`scripts/revisar_mod.py` lee la tabla de cadenas de cada `.pex` del mod y
+reprueba la que no entra.
+
+→ Si un registro de cierre muestra una "dirección" absurda, pasala a ASCII al
+revés (little-endian). Si sale texto, algo escribió de más, y ese texto dice
+qué.
 
 ## La colisión
 

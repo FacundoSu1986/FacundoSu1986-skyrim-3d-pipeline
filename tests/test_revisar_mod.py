@@ -126,6 +126,25 @@ class RevisarModTests(unittest.TestCase):
                 self.assertEqual(len(inf.revisa), 1, inf.revisa)
                 self.assertIn(marca, inf.revisa[0][1])
 
+    def test_script_con_una_cadena_que_no_entra(self):
+        """La explicacion entre llaves de un .psc se compila como una cadena
+        mas: con 4212 bytes el juego se cerraba antes del menu."""
+        s = "scripts/a.pex"
+        inf = self._inf(dict(_mod(), **{s: rm._pex(b"a", b"x" * 4095)}))
+        self.assertEqual((inf.arregla, inf.revisa), ([], []))
+        self.assertEqual(inf.cuenta["script"], 1)
+        # Tambien en la carpeta de un FOMOD
+        for ruta in (s, "10 Opcion/Scripts/b.pex"):
+            with self.subTest(ruta=ruta), \
+                    tempfile.TemporaryDirectory() as self.tmp:
+                self._reprueba(dict(_mod(), **{ruta: rm._pex(
+                    b"a", "Los vigías".encode("utf-8") + b"x" * 4201)}),
+                    "cadena de 4212 bytes")
+
+    def test_cadenas_del_pex(self):
+        self.assertEqual(rm.cadenas_del_pex(rm._pex(b"uno", b"", b"dos")),
+                         [b"a.psc", b"", b"", b"uno", b"", b"dos"])
+
     def test_malla_del_plugin_que_falta(self):
         m = _mod()
         del m[NIF]

@@ -14,6 +14,7 @@ Mira que hay en el paquete y corre lo que corresponde:
     malla (.nif)             que se lea, que sea de SE, las cajas de colision
                              (colision_caja.py) y las texturas que nombra
     textura (.dds)           que sea un DDS, potencia de dos, mipmaps
+    script (.pex)            que ninguna cadena cierre el juego al cargarlo
     fomod/                   verificar_fomod.py
     el paquete               donde esta cada cosa y archivos de trabajo
 
@@ -27,7 +28,9 @@ control, que es el que sirve para arreglar un script o preguntarle a otro.
 De donde sale lo que este archivo agrega a los otros controles: la version BS
 100 la tienen 22.393 de las 22.394 mallas vanilla; 0 de 32.241 texturas tienen
 un lado que no sea potencia de dos (census/hallazgos_texturas.md, 4). Las
-texturas sin mipmaps existen en el vanilla (192), por eso es REVISA.
+texturas sin mipmaps existen en el vanilla (192), por eso es REVISA. El tope de
+las cadenas de un .pex sale de un cierre real; la mas larga de los 14.302
+scripts oficiales mide 2.037 bytes (references/trampas.md, 30).
 """
 import os
 import re
@@ -48,6 +51,9 @@ import verificar_plugin  # noqa: E402
 
 MAX_LISTA = 8
 BS_SE = 100
+# El juego copia cada cadena de un .pex en 4096 bytes y le agrega un cero
+TOPE_CADENA = 4095
+MAGIA_PEX = b"\xfa\x57\xc0\xde"
 PLUGINS = (".esp", ".esl", ".esm")
 MODELOS = ("MODL", "MOD2", "MOD3", "MOD4", "MOD5")
 DE_TRABAJO = (".blend", ".blend1", ".bak", ".psd", ".xcf", ".kra", ".obj",
@@ -296,6 +302,48 @@ def revisar_dds(pkg, rel, inf):
                   "solo en texturas de interfaz.")
 
 
+def cadenas_del_pex(d):
+    """Las cadenas de un .pex, en bytes: las tres de la cabecera (fuente,
+    usuario, equipo) y la tabla. Big-endian, cada una con su largo u16."""
+    if d[:4] != MAGIA_PEX:
+        raise ValueError("no es un .pex de Skyrim")
+    p, out = 16, []              # magia, version, juego y fecha
+
+    def cadena():
+        largo, = struct.unpack_from(">H", d, p)
+        if p + 2 + largo > len(d):
+            raise ValueError("la tabla de cadenas no cierra")
+        out.append(d[p + 2:p + 2 + largo])
+        return p + 2 + largo
+
+    for _ in range(3):
+        p = cadena()
+    n, = struct.unpack_from(">H", d, p)
+    p += 2
+    for _ in range(n):
+        p = cadena()
+    return out
+
+
+def revisar_pex(pkg, rel, inf):
+    inf.sumar("script")
+    with open(pkg.abs(rel), "rb") as fh:
+        d = fh.read()
+    try:
+        cadenas = cadenas_del_pex(d)
+    except (ValueError, struct.error) as e:
+        inf.falla(rel, "no se pudo leer: %s" % e)
+        return
+    for c in cadenas:
+        if len(c) > TOPE_CADENA:
+            inf.falla(rel, "tiene una cadena de %d bytes y el juego copia cada "
+                      "una en 4096 sin mirar si entra: se cierra al cargar el "
+                      "script. Suele ser la documentacion entre llaves "
+                      "(trampa 30). Empieza con: %s"
+                      % (len(c), " ".join(c[:50].decode("utf-8", "replace")
+                                          .split())))
+
+
 def revisar_paquete(pkg, inf, con_fomod):
     if con_fomod:
         try:
@@ -343,10 +391,13 @@ def revisar(raiz):
         revisar_nif(pkg, a, inf)
     for a in pkg.con(".dds"):
         revisar_dds(pkg, a, inf)
+    for a in pkg.con(".pex"):
+        revisar_pex(pkg, a, inf)
     _avisar_ajenas(inf)
-    if not any(inf.cuenta.get(k) for k in ("plugin", "malla", "textura")):
-        inf.falla("el paquete", "no hay ningun plugin, malla ni textura "
-                  "suelta: no se reviso nada. ¿Es la carpeta correcta?")
+    if not any(inf.cuenta.get(k) for k in ("plugin", "malla", "textura",
+                                           "script")):
+        inf.falla("el paquete", "no hay ningun plugin, malla, textura ni "
+                  "script suelto: no se reviso nada. ¿Es la carpeta correcta?")
     return inf
 
 
@@ -382,7 +433,7 @@ def _imprimir_grupos(titulo, cosas):
 
 def imprimir(nombre, inf, detalle):
     plural = {"plugin": "plugins", "malla": "mallas", "textura": "texturas",
-              "FOMOD": "instalador FOMOD"}
+              "script": "scripts", "FOMOD": "instalador FOMOD"}
     print("== %s: %s" % (nombre, ", ".join(
         "%d %s" % (n, k if n == 1 and k != "FOMOD" else plural[k])
         for k, n in inf.cuenta.items()) or "nada para revisar"))
@@ -430,6 +481,15 @@ def _dds(ancho=1024, alto=1024, mips=11):
             ).ljust(128, b"\x00")
 
 
+def _pex(*cadenas):
+    """La cabecera y la tabla de cadenas de un .pex; el resto no se lee."""
+    def c(b):
+        return struct.pack(">H", len(b)) + b
+    return (MAGIA_PEX + struct.pack(">BBHQ", 3, 2, 1, 0) + c(b"a.psc") + c(b"")
+            + c(b"") + struct.pack(">H", len(cadenas))
+            + b"".join(c(x) for x in cadenas))
+
+
 def autotest():
     """Lo que no necesita un NIF ni un plugin; eso esta en los tests del
     repo, con archivos construidos byte a byte."""
@@ -463,6 +523,17 @@ def autotest():
     caso("PNG en textures", {t: _dds(), "textures/a/x.png": b""}, None,
          "trabajo")
     caso("bsa", {t: _dds(), "a.bsa": b""}, None, "NO se miro")
+    s = "scripts/a.pex"
+    caso("script sano, justo en el tope", {s: _pex(b"a", b"x" * 4095)}, None,
+         None)
+    caso("cadena un byte mas larga", {s: _pex(b"a", b"x" * 4096)},
+         "cadena de 4096 bytes", None)
+    # 2.100 letras con tilde son 4.200 bytes: se cuentan bytes
+    caso("cadena con tildes", {s: _pex(("á" * 2100).encode("utf-8"))},
+         "cadena de 4200 bytes", None)
+    caso("script cortado", {s: _pex(b"abcdef")[:-3]}, "no se pudo leer", None)
+    caso("script de otro juego", {s: _pex()[3::-1] + _pex()[4:]},
+         "no es un .pex de Skyrim", None)
     caso("NIF roto", {"meshes/a.nif": b"nada"}, "no se pudo leer", None)
     caso("plugin roto", {"a.esp": b"nada"}, "no se pudo leer", None)
     caso("fomod sano", {"fomod/ModuleConfig.xml":

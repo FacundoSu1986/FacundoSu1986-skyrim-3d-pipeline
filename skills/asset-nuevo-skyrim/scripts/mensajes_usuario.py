@@ -347,6 +347,14 @@ _TABLA = [
      "Hay {n} instaladores en el mismo paquete y tiene que haber uno solo.",
      "Borrá los que sobran, o revisá cada mod por separado."),
 
+    # --- scripts ----------------------------------------------------------
+    (r"tiene una cadena de (?P<n>\d+) bytes.*Empieza con: (?P<l>.*)",
+     "Un script tiene un texto demasiado largo ({n} bytes; entran 4095) y el "
+     "juego se cierra al cargarlo.",
+     "Buscá en el .psc el texto que empieza con \"{l}\". Si es la "
+     "explicación entre llaves {{ }}, pasala a comentarios con punto y coma. "
+     "Después compilá de nuevo."),
+
     # --- el paquete -------------------------------------------------------
     (r"hay (?P<e>\.\w+) fuera de (?P<c>\w+)/.*?: (?P<l>.*)",
      "Hay archivos {e} fuera de la carpeta {c}, donde el juego no los busca.",
@@ -363,10 +371,10 @@ _TABLA = [
     (r"NO se miro adentro de (?P<l>.*): para",
      "No se revisó lo que hay dentro de {l}.",
      "Si querés revisarlo, extraelo a una carpeta y corré esto sobre ella."),
-    (r"no hay ningun plugin, malla ni textura",
-     "Acá no hay ningún plugin, malla ni textura: no se revisó nada.",
-     "Fijate que sea la carpeta del mod, la que tiene adentro meshes, textures "
-     "o el .esp."),
+    (r"no hay ningun plugin, malla, textura ni script",
+     "Acá no hay ningún plugin, malla, textura ni script: no se revisó nada.",
+     "Fijate que sea la carpeta del mod, la que tiene adentro meshes, "
+     "textures, scripts o el .esp."),
     # Va al final: cualquier otro archivo que no se deje leer
     (r"^no se pudo leer",
      "El archivo está dañado y no se puede leer.",
