@@ -252,14 +252,15 @@ iteración cuesta minutos y una captura de pantalla. Para aprovecharla:
 - **`references/fomod.md`** — cuándo hace falta un instalador FOMOD, una
   plantilla que valida, y qué rechaza Vortex. **Leelo antes de escribir un
   `ModuleConfig.xml`**, a mano o con un script.
-- **`references/trampas.md`** — veintinueve fallos que no tiran error, con
+- **`references/trampas.md`** — treinta fallos que no tiran error, con
   índice por síntoma. **Leelo entero antes de empezar**, no cuando algo falle.
 
 ## Scripts
 
 - **`scripts/revisar_mod.py`** — **empezá por este.** Le das la carpeta del
   mod o el `.zip` y corre solo los controles que correspondan: plugin, rango
-  de ESL, mallas, colisiones, texturas, FOMOD y el orden del paquete. Contesta
+  de ESL, mallas, colisiones, texturas, scripts compilados ([trampa
+  30](references/trampas.md#30)), FOMOD y el orden del paquete. Contesta
   en tres partes: **ARREGLÁ ESTO** (reprueba, exit 1), **REVISÁ ESTO** (puede estar
   bien) y el resultado. No modifica nada ni necesita Blender. Cada punto dice
   qué va a pasar en el juego, qué hacer y dónde. `--detalle` agrega el mensaje
